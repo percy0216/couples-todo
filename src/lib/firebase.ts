@@ -8,14 +8,13 @@ import { getFirestore } from 'firebase/firestore'
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyAAtzy0q_QLRGia4HhUxPN3cKfqDcbNnm0",
-  authDomain: "list-fe85e.firebaseapp.com",
-  projectId: "list-fe85e",
-  storageBucket: "list-fe85e.firebasestorage.app",
-  messagingSenderId: "483635672111",
-  appId: "1:483635672111:web:8c618c8185b6f79abf02da",
-  measurementId: "G-HL358TL82G"
-};
+  apiKey: import.meta.env.VITE_API_KEY,
+  authDomain: import.meta.env.VITE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_APP_ID,
+}
 
 const app = initializeApp(firebaseConfig)
 export const auth = getAuth(app)
