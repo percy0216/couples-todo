@@ -1,6 +1,4 @@
-import type { Activity } from "../types"
-
-export const initialActivities: Omit<Activity, 'done' | 'completedBy' | 'photoUrl'>[] = [
+export const initialActivities = [
   { id: 1,  title: 'Fotos juntos',           emoji: '📸' },
   { id: 2,  title: 'Ir a cenar',             emoji: '🍽️' },
   { id: 3,  title: 'Ir a almorzar',          emoji: '🥘' },

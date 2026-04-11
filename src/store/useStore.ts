@@ -74,7 +74,6 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   addActivity: async (title) => {
-    const activities = get().activities
     const newId = Date.now()
     await setDoc(doc(db, 'activities', String(newId)), {
       id: newId,
