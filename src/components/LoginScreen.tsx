@@ -13,7 +13,7 @@ export default function LoginScreen() {
     setLoading(true)
     try {
       await signInWithEmailAndPassword(auth, email, password)
-    } catch (e) {
+    } catch {
       setError('Correo o contraseña incorrectos')
     } finally {
       setLoading(false)
