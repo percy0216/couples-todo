@@ -1,1 +1,160 @@
 @import "tailwindcss";
+
+/* ───────────── Paleta "pergamino de amor" ───────────── */
+@theme {
+  --font-serif: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  --font-script: "Great Vibes", "Snell Roundhand", cursive;
+
+  --color-paper: #fbf6ec;
+  --color-parchment: #efe3cc;
+  --color-parchment-dark: #e0cda9;
+  --color-ink: #3a2a1f;
+  --color-ink-soft: #7a6352;
+  --color-wine: #7b1e3a;
+  --color-wine-dark: #561327;
+  --color-wine-light: #a8435f;
+  --color-gold: #a8844f;
+  --color-gold-light: #dcc497;
+
+  --animate-fade-up: fade-up 0.5s ease-out both;
+  --animate-fade-in: fade-in 0.25s ease-out both;
+  --animate-sheet-up: sheet-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-letter-in: letter-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes sheet-up {
+    from { transform: translateY(100%); }
+    to { transform: none; }
+  }
+  @keyframes letter-in {
+    from { opacity: 0; transform: translateY(60px) scale(0.9); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+:root {
+  /* Grano de papel (ruido SVG) */
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .28 0 0 0 0 .15 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+html {
+  background-color: var(--color-parchment);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--font-serif);
+  color: var(--color-ink);
+  background-color: var(--color-parchment);
+  background-image:
+    radial-gradient(120% 60% at 50% 0%, rgba(255, 251, 242, 0.85), transparent 70%),
+    radial-gradient(120% 50% at 50% 110%, rgba(140, 90, 50, 0.16), transparent 70%),
+    var(--noise);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+@layer components {
+  /* Hoja de papel */
+  .paper {
+    background-color: var(--color-paper);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 45%), var(--noise);
+    border: 1px solid rgba(168, 132, 79, 0.3);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 12px 26px -16px rgba(80, 45, 20, 0.5),
+      0 2px 5px -2px rgba(80, 45, 20, 0.16);
+  }
+
+  /* Doble filete interior, como un pergamino enmarcado */
+  .paper-inset {
+    position: relative;
+  }
+  .paper-inset::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1px solid rgba(168, 132, 79, 0.25);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  /* Botón principal color vino */
+  .btn-wine {
+    background: linear-gradient(180deg, #8f2747, #69172f);
+    color: #fbf1e4;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      0 8px 18px -8px rgba(90, 18, 40, 0.65);
+  }
+  .btn-wine:disabled {
+    opacity: 0.5;
+  }
+
+  /* Foto estilo polaroid */
+  .polaroid {
+    background: #fffdf8;
+    padding: 8px 8px 0;
+    box-shadow:
+      0 12px 24px -14px rgba(60, 30, 10, 0.6),
+      0 1px 3px rgba(60, 30, 10, 0.2);
+  }
+
+  /* Campos de texto sobre papel */
+  .field {
+    width: 100%;
+    background: transparent;
+    border-bottom: 1px solid rgba(168, 132, 79, 0.45);
+    padding: 8px 2px;
+    font-size: 18px;
+    color: var(--color-ink);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .field:focus {
+    border-color: var(--color-wine);
+  }
+  .field::placeholder {
+    color: rgba(122, 99, 82, 0.5);
+    font-style: italic;
+  }
+
+  .label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+}
+
+/* Pétalos que caen en la celebración */
+@keyframes petal-fall {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); }
+  100% { transform: translate3d(var(--drift, 30px), 110vh, 0) rotate(var(--spin, 360deg)); }
+}
+.petal {
+  position: absolute;
+  top: 0;
+  animation: petal-fall linear infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .petal { display: none; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

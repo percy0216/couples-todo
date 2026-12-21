@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { db } from '../lib/firebase'
-import { collection, doc, setDoc, onSnapshot, updateDoc } from 'firebase/firestore'
-import type { Activity, User } from '../types'
+import { collection, deleteField, doc, setDoc, onSnapshot, updateDoc } from 'firebase/firestore'
+import type { Activity, MonthDoc, User } from '../types'
 import { initialActivities } from '../data/activities'
 import { compressImage } from '../lib/image'
 import { todayISO } from '../lib/dates'
@@ -14,6 +14,8 @@ interface Store {
   activities: Activity[]
   loading: boolean
   loadError: string | null
+  months: Record<number, MonthDoc>
+  monthsError: string | null
   setUser: (user: User | null) => void
   subscribeActivities: () => () => void
   toggleConfirm: (id: number, uid: string) => Promise<void>
@@ -22,6 +24,9 @@ interface Store {
   updateActivity: (id: number, changes: Pick<Activity, 'title' | 'emoji'>) => Promise<void>
   deleteActivity: (id: number) => Promise<void>
   updateMemory: (id: number, memory: { memoryDate: string | null; note: string | null }) => Promise<void>
+  subscribeMonths: () => () => void
+  setMonthTitle: (n: number, title: string | null) => Promise<void>
+  setMonthLetter: (n: number, uid: string, from: string, text: string) => Promise<void>
 }
 
 export const useStore = create<Store>((set, get) => ({
@@ -29,6 +34,8 @@ export const useStore = create<Store>((set, get) => ({
   activities: [],
   loading: true,
   loadError: null,
+  months: {},
+  monthsError: null,
 
   setUser: (user) => set({ user }),
 
@@ -125,5 +132,41 @@ export const useStore = create<Store>((set, get) => ({
 
   updateMemory: async (id, { memoryDate, note }) => {
     await updateDoc(doc(db, 'activities', String(id)), { memoryDate, note })
+  },
+
+  subscribeMonths: () => {
+    return onSnapshot(
+      collection(db, 'months'),
+      (snapshot) => {
+        const months: Record<number, MonthDoc> = {}
+        snapshot.docs.forEach((d) => {
+          months[Number(d.id)] = d.data() as MonthDoc
+        })
+        set({ months, monthsError: null })
+      },
+      (error) => {
+        console.error(error)
+        set({ monthsError: 'No se pudieron cargar las cartas de los meses.' })
+      },
+    )
+  },
+
+  setMonthTitle: async (n, title) => {
+    await setDoc(doc(db, 'months', String(n)), { title }, { merge: true })
+  },
+
+  setMonthLetter: async (n, uid, from, text) => {
+    const ref = doc(db, 'months', String(n))
+    if (!text.trim()) {
+      if (get().months[n]?.letters?.[uid]) {
+        await updateDoc(ref, { [`letters.${uid}`]: deleteField() })
+      }
+      return
+    }
+    await setDoc(
+      ref,
+      { letters: { [uid]: { from, text: text.trim(), updatedAt: Date.now() } } },
+      { merge: true },
+    )
   },
 }))

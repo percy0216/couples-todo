@@ -2,8 +2,9 @@ import { useRef, useState } from 'react'
 import type { Activity, User } from '../types'
 import { useStore } from '../store/useStore'
 import PhotoModal from './PhotoModal'
-import EmojiPicker from './EmojiPicker'
 import MemorySection from './MemorySection'
+import ActivityForm from './ActivityForm'
+import BottomSheet from './ui/BottomSheet'
 
 interface Props {
   activity: Activity
@@ -13,16 +14,25 @@ interface Props {
   onUploadPhoto: (file: File) => Promise<void>
 }
 
+function Initial({ name, done }: { name: string; done: boolean }) {
+  return (
+    <span
+      title={`${name}${done ? ' ya lo marcó' : ' aún no lo marca'}`}
+      className={`w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-bold transition
+        ${done ? 'bg-wine text-paper shadow-[inset_0_1px_0_rgba(255,255,255,.25)]' : 'border border-gold/60 text-ink-soft/70'}`}
+    >
+      {name.charAt(0).toUpperCase()}
+    </span>
+  )
+}
+
 export default function ActivityItem({ activity, user, partnerName, onToggle, onUploadPhoto }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [showPhoto, setShowPhoto] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [actionsOpen, setActionsOpen] = useState(false)
   const [editing, setEditing] = useState(false)
-  const [editTitle, setEditTitle] = useState(activity.title)
-  const [editEmoji, setEditEmoji] = useState(activity.emoji)
-  const [saving, setSaving] = useState(false)
   const updateActivity = useStore((s) => s.updateActivity)
   const deleteActivity = useStore((s) => s.deleteActivity)
 
@@ -31,6 +41,11 @@ export default function ActivityItem({ activity, user, partnerName, onToggle, on
   const partnerConfirmed = activity.confirmedBy.some((uid) => uid !== user.uid)
   const hasPhoto = !!activity.photoUrl
   const isComplete = confirmed >= 2 && hasPhoto
+
+  const pickPhoto = () => {
+    setActionsOpen(false)
+    fileRef.current?.click()
+  }
 
   const handleFile = async (file: File) => {
     setError('')
@@ -45,30 +60,8 @@ export default function ActivityItem({ activity, user, partnerName, onToggle, on
     }
   }
 
-  const startEditing = () => {
-    setEditTitle(activity.title)
-    setEditEmoji(activity.emoji)
-    setMenuOpen(false)
-    setEditing(true)
-  }
-
-  const handleSave = async () => {
-    if (!editTitle.trim()) return
-    setSaving(true)
-    setError('')
-    try {
-      await updateActivity(activity.id, { title: editTitle.trim(), emoji: editEmoji })
-      setEditing(false)
-    } catch (e) {
-      console.error(e)
-      setError('No se pudo guardar. Inténtalo de nuevo.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
   const handleDelete = async () => {
-    setMenuOpen(false)
+    setActionsOpen(false)
     if (!window.confirm(`¿Borrar "${activity.title}" de la lista?`)) return
     try {
       await deleteActivity(activity.id)
@@ -78,56 +71,76 @@ export default function ActivityItem({ activity, user, partnerName, onToggle, on
     }
   }
 
-  // Texto de quién ya confirmó
-  let whoText: string
-  if (userConfirmed && partnerConfirmed) whoText = `${user.displayName} y ${partnerName} ✓`
-  else if (userConfirmed) whoText = `${user.displayName} ✓ · falta ${partnerName}`
-  else if (partnerConfirmed) whoText = `${partnerName} ✓ · faltas tú`
-  else whoText = 'Nadie ha confirmado'
+  let status: string
+  if (userConfirmed && partnerConfirmed) status = 'Solo falta la foto del recuerdo'
+  else if (userConfirmed) status = `Esperando a ${partnerName}`
+  else if (partnerConfirmed) status = `${partnerName} ya lo marcó, ¡faltas tú!`
+  else status = 'Márquenlo cuando lo vivan'
 
-  if (editing) {
-    return (
-      <div className="rounded-2xl border border-pink-200 bg-white px-4 py-4">
-        <div className="flex items-center gap-2 mb-3">
-          <span className="text-xl w-9 h-9 rounded-lg bg-pink-50 flex items-center justify-center flex-shrink-0">
-            {editEmoji}
-          </span>
-          <input
-            type="text"
-            value={editTitle}
-            onChange={(e) => setEditTitle(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handleSave()
-              if (e.key === 'Escape') setEditing(false)
-            }}
-            maxLength={80}
-            autoFocus
-            className="flex-1 min-w-0 text-sm text-gray-700 border-b border-pink-200 bg-transparent py-1.5 outline-none focus:border-pink-400 transition"
-          />
-        </div>
-        <EmojiPicker value={editEmoji} onChange={setEditEmoji} />
-        {error && <p className="text-xs text-red-400 mt-2">{error}</p>}
-        <div className="flex justify-end gap-2 mt-3">
-          <button
-            onClick={() => setEditing(false)}
-            className="text-xs text-gray-400 border border-gray-200 rounded-full px-3 py-1 active:scale-95 transition"
-          >
-            Cancelar
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={saving || !editTitle.trim()}
-            className="text-xs text-white bg-pink-500 rounded-full px-3 py-1 active:scale-95 transition disabled:opacity-40"
-          >
-            {saving ? 'Guardando…' : 'Guardar'}
-          </button>
-        </div>
-      </div>
-    )
-  }
+  const menuButton = (
+    <button
+      onClick={() => setActionsOpen(true)}
+      aria-label="Opciones"
+      className="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-ink-soft text-[22px] leading-none active:bg-gold/10 flex-shrink-0"
+    >
+      ⋯
+    </button>
+  )
 
-  return (
+  const fileInput = (
+    <input
+      type="file"
+      accept="image/*"
+      ref={fileRef}
+      className="hidden"
+      onChange={(e) => {
+        const file = e.target.files?.[0]
+        if (file) handleFile(file)
+        e.target.value = ''
+      }}
+    />
+  )
+
+  const sheets = (
     <>
+      <BottomSheet open={actionsOpen} onClose={() => setActionsOpen(false)}>
+        <p className="text-center text-[19px] font-semibold text-ink mb-3">{activity.emoji} {activity.title}</p>
+        <div className="flex flex-col divide-y divide-gold/20 border-y border-gold/20">
+          <button onClick={() => { setActionsOpen(false); setEditing(true) }} className="py-4 text-[18px] text-ink text-left px-2">
+            ✎&nbsp;&nbsp;Editar nombre y emoji
+          </button>
+          {confirmed >= 2 && (
+            <button onClick={pickPhoto} className="py-4 text-[18px] text-ink text-left px-2">
+              📷&nbsp;&nbsp;{hasPhoto ? 'Cambiar la foto' : 'Subir la foto'}
+            </button>
+          )}
+          {isComplete && userConfirmed && (
+            <button onClick={() => { setActionsOpen(false); onToggle() }} className="py-4 text-[18px] text-ink text-left px-2">
+              ↩&nbsp;&nbsp;Quitar mi confirmación
+            </button>
+          )}
+          <button onClick={handleDelete} className="py-4 text-[18px] text-wine text-left px-2">
+            🗑&nbsp;&nbsp;Borrar de la lista
+          </button>
+        </div>
+        <button onClick={() => setActionsOpen(false)} className="w-full mt-4 py-3 text-[17px] text-ink-soft">
+          Cancelar
+        </button>
+      </BottomSheet>
+
+      <BottomSheet open={editing} onClose={() => setEditing(false)} title="Editar actividad">
+        <ActivityForm
+          initialTitle={activity.title}
+          initialEmoji={activity.emoji}
+          submitLabel="Guardar"
+          onCancel={() => setEditing(false)}
+          onSubmit={async (title, emoji) => {
+            await updateActivity(activity.id, { title, emoji })
+            setEditing(false)
+          }}
+        />
+      </BottomSheet>
+
       {showPhoto && activity.photoUrl && (
         <PhotoModal
           url={activity.photoUrl}
@@ -138,134 +151,103 @@ export default function ActivityItem({ activity, user, partnerName, onToggle, on
           onClose={() => setShowPhoto(false)}
         />
       )}
+    </>
+  )
 
-      <div className={`rounded-2xl border transition-all overflow-hidden
-        ${isComplete ? 'border-pink-200' : 'border-gray-100'}`}
-      >
-        <div className={`px-4 py-4 ${isComplete ? 'bg-pink-50' : 'bg-white'}`}>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onToggle}
-              aria-label={userConfirmed ? 'Quitar mi confirmación' : 'Confirmar que lo hicimos'}
-              className={`w-7 h-7 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all active:scale-95
-                ${userConfirmed ? 'bg-pink-500 border-pink-500' : 'border-pink-300'}`}
-            >
-              {userConfirmed && (
-                <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-              )}
-            </button>
-
-            <span className="text-xl flex-shrink-0">{activity.emoji}</span>
-
-            <span className={`flex-1 min-w-0 text-sm font-medium break-words ${isComplete ? 'line-through text-gray-400' : 'text-gray-700'}`}>
-              {activity.title}
+  // ── Actividad vivida: foto tipo polaroid + recuerdo ──
+  if (isComplete) {
+    const tilt = activity.id % 2 === 0 ? -0.8 : 0.8
+    return (
+      <article className="paper rounded-2xl p-3 pb-2 animate-fade-up">
+        <button
+          onClick={() => setShowPhoto(true)}
+          className="polaroid relative block w-full"
+          style={{ transform: `rotate(${tilt}deg)` }}
+          aria-label={`Ver la foto de ${activity.title}`}
+        >
+          <img
+            src={activity.photoUrl ?? undefined}
+            alt={activity.title}
+            loading="lazy"
+            className="w-full aspect-[4/3] object-cover object-[center_30%] bg-parchment"
+          />
+          <p className="font-script text-[28px] leading-tight text-ink py-1.5 px-2 text-center truncate">
+            {activity.title}
+          </p>
+          {uploading && (
+            <span className="absolute inset-0 bg-paper/70 flex items-center justify-center text-[18px] italic text-wine">
+              Subiendo foto…
             </span>
+          )}
+        </button>
 
-            {confirmed >= 2 && (
-              <button
-                onClick={() => fileRef.current?.click()}
-                disabled={uploading}
-                className={`text-xs rounded-full px-3 py-1 active:scale-95 transition border flex-shrink-0 disabled:opacity-60
-                  ${hasPhoto
-                    ? 'text-pink-400 border-pink-200 bg-pink-50'
-                    : 'text-white bg-pink-500 border-pink-500'
-                  }`}
-              >
-                {uploading ? 'Subiendo…' : hasPhoto ? '📷 cambiar' : '📷 foto'}
-              </button>
-            )}
-
-            {/* Menú: editar / borrar */}
-            <div className="relative flex-shrink-0">
-              <button
-                onClick={() => setMenuOpen((v) => !v)}
-                aria-label="Opciones"
-                className="w-7 h-7 rounded-full text-gray-300 hover:text-gray-500 hover:bg-gray-50 flex items-center justify-center transition"
-              >
-                ⋯
-              </button>
-              {menuOpen && (
-                <>
-                  <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-                  <div className="absolute right-0 top-8 z-20 bg-white border border-gray-100 shadow-lg rounded-xl py-1 w-32">
-                    <button
-                      onClick={startEditing}
-                      className="w-full text-left text-sm text-gray-600 px-3 py-2 hover:bg-pink-50"
-                    >
-                      ✏️ Editar
-                    </button>
-                    <button
-                      onClick={handleDelete}
-                      className="w-full text-left text-sm text-red-400 px-3 py-2 hover:bg-red-50"
-                    >
-                      🗑️ Borrar
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <input
-              type="file"
-              accept="image/*"
-              ref={fileRef}
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) handleFile(file)
-                e.target.value = ''
-              }}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 mt-3 ml-10">
-            {[
-              { done: confirmed >= 1 },
-              { done: confirmed >= 2 },
-              { done: hasPhoto },
-            ].map((step, i, arr) => (
-              <div key={i} className="flex items-center gap-2">
-                <div className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-medium transition-all
-                  ${step.done ? 'bg-pink-500 text-white' : 'bg-gray-100 text-gray-400'}`}
-                >
-                  {i === 2 ? '📷' : i + 1}
-                </div>
-                {i < arr.length - 1 && (
-                  <div className={`h-px w-5 transition-all ${arr[i + 1].done ? 'bg-pink-400' : 'bg-gray-200'}`} />
-                )}
-              </div>
-            ))}
-            <span className="text-xs text-gray-400 ml-1">
-              {whoText}{hasPhoto ? ' · foto ✓' : ''}
-            </span>
-          </div>
-
-          {error && <p className="text-xs text-red-400 mt-2 ml-10">{error}</p>}
+        <div className="flex items-center gap-2 mt-3 px-1">
+          <span className="text-[22px] leading-none">{activity.emoji}</span>
+          <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-wine border border-wine/40 rounded-sm px-2 py-0.5 -rotate-3">
+            Vivida
+          </span>
+          <span className="flex-1" />
+          {menuButton}
         </div>
 
-        {/* Foto expandida — click para ver completa */}
-        {hasPhoto && (
-          <div className="relative cursor-pointer" onClick={() => setShowPhoto(true)}>
-            <img
-              src={activity.photoUrl ?? undefined}
-              alt={activity.title}
-              loading="lazy"
-              className="w-full h-48 object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
-            <div className="absolute bottom-2 left-3 text-white text-xs font-medium drop-shadow">
-              {activity.emoji} {activity.title}
-            </div>
-            <div className="absolute bottom-2 right-3 text-white text-xs bg-black/30 rounded-full px-2 py-0.5">
-              ver foto
-            </div>
-          </div>
-        )}
+        <MemorySection activity={activity} />
+        {error && <p className="text-[15px] text-wine px-1 pb-2">{error}</p>}
+        {fileInput}
+        {sheets}
+      </article>
+    )
+  }
 
-        {isComplete && <MemorySection activity={activity} />}
+  // ── Actividad por vivir ──
+  return (
+    <article className="paper rounded-2xl px-4 py-3.5 animate-fade-up">
+      <div className="flex items-center gap-2">
+        <button
+          onClick={onToggle}
+          aria-pressed={userConfirmed}
+          aria-label={userConfirmed ? 'Quitar mi confirmación' : 'Marcar que lo vivimos'}
+          className="w-11 h-11 -ml-1.5 flex items-center justify-center flex-shrink-0 active:scale-90 transition"
+        >
+          <span
+            className={`w-[30px] h-[30px] rounded-full flex items-center justify-center transition
+              ${userConfirmed
+                ? 'bg-[radial-gradient(circle_at_35%_30%,#b23d5c,#7b1e3a_60%,#4a0f20)] shadow-[0_2px_6px_-1px_rgba(90,18,40,.6)]'
+                : 'border-[1.5px] border-gold/70 bg-paper'}`}
+          >
+            {userConfirmed && (
+              <svg className="w-4 h-4 text-paper" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            )}
+          </span>
+        </button>
+
+        <span className="text-[26px] leading-none flex-shrink-0">{activity.emoji}</span>
+        <h3 className="flex-1 min-w-0 text-[20px] font-semibold leading-tight text-ink break-words pl-1">
+          {activity.title}
+        </h3>
+        {menuButton}
       </div>
-    </>
+
+      <div className="flex items-center gap-1.5 mt-2 pl-[46px]">
+        <Initial name={user.displayName} done={userConfirmed} />
+        <Initial name={partnerName} done={partnerConfirmed} />
+        <span className="text-[15px] italic text-ink-soft ml-1.5 leading-tight">{status}</span>
+      </div>
+
+      {confirmed >= 2 && !hasPhoto && (
+        <button
+          onClick={pickPhoto}
+          disabled={uploading}
+          className="btn-wine w-full rounded-xl py-3 mt-3.5 text-[17px] font-semibold active:scale-[.98] transition"
+        >
+          {uploading ? 'Subiendo foto…' : '📷  Subir la foto del recuerdo'}
+        </button>
+      )}
+
+      {error && <p className="text-[15px] text-wine mt-2 pl-[46px]">{error}</p>}
+      {fileInput}
+      {sheets}
+    </article>
   )
 }

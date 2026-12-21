@@ -4,6 +4,9 @@ export const emailToName: Record<string, string> = {
   'lizethlorodri02@gmail.com': 'Liz',
 }
 
+/** El día en que empezó todo (YYYY-MM-DD). Los meses se cuentan desde aquí. */
+export const RELATIONSHIP_START = '2025-11-30'
+
 export function nameForEmail(email: string | null | undefined): string {
   if (!email) return 'Usuario'
   return emailToName[email] ?? email.split('@')[0]

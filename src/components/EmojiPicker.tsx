@@ -19,8 +19,8 @@ export default function EmojiPicker({ value, onChange }: Props) {
           onClick={() => onChange(emoji)}
           aria-label={`Elegir ${emoji}`}
           aria-pressed={value === emoji}
-          className={`h-9 rounded-lg text-lg flex items-center justify-center transition active:scale-90
-            ${value === emoji ? 'bg-pink-100 ring-2 ring-pink-300' : 'hover:bg-pink-50'}`}
+          className={`aspect-square rounded-xl text-[22px] flex items-center justify-center transition active:scale-90
+            ${value === emoji ? 'bg-wine/10 ring-1 ring-wine/50' : 'hover:bg-gold/10'}`}
         >
           {emoji}
         </button>

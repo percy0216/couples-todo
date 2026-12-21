@@ -1,19 +1,23 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { auth } from './lib/firebase'
 import { useStore } from './store/useStore'
 import { nameForEmail, partnerNameFor } from './config/people'
+import { getAnniversaryInfo } from './lib/anniversary'
+import { toISO } from './lib/dates'
 import LoginScreen from './components/LoginScreen'
-import Header from './components/Header'
-import ActivityItem from './components/ActivityItem'
-import CompletedBanner from './components/CompletedBanner'
-import AddActivity from './components/AddActivity'
+import ListScreen from './components/ListScreen'
+import BottomNav, { type Tab } from './components/BottomNav'
+import MonthsScreen from './components/months/MonthsScreen'
+import CelebrationOverlay from './components/months/CelebrationOverlay'
+
+const CELEBRATED_KEY = 'celebrated-'
 
 export default function App() {
-  const {
-    user, setUser, activities, loading, loadError,
-    subscribeActivities, toggleConfirm, uploadPhoto,
-  } = useStore()
+  const { user, setUser, subscribeActivities, subscribeMonths, months } = useStore()
+  const [tab, setTab] = useState<Tab>('list')
+  const [celebrating, setCelebrating] = useState(false)
+  const anniversary = useMemo(() => getAnniversaryInfo(), [])
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (firebaseUser) => {
@@ -32,47 +36,74 @@ export default function App() {
 
   useEffect(() => {
     if (!user) return
-    const unsub = subscribeActivities()
-    return () => unsub()
-  }, [user, subscribeActivities])
+    const unsubActivities = subscribeActivities()
+    const unsubMonths = subscribeMonths()
+    return () => {
+      unsubActivities()
+      unsubMonths()
+    }
+  }, [user, subscribeActivities, subscribeMonths])
+
+  // El día del cumplemes, la carta se abre sola la primera vez que entran.
+  // (Para verla antes como prueba: abrir la app con ?celebrar al final de la dirección.)
+  useEffect(() => {
+    if (!user) return
+    const preview = new URLSearchParams(window.location.search).has('celebrar')
+    const key = CELEBRATED_KEY + toISO(anniversary.today)
+    if (preview || (anniversary.isToday && !localStorage.getItem(key))) {
+      setCelebrating(true)
+    }
+  }, [user, anniversary])
+
+  const closeCelebration = () => {
+    setCelebrating(false)
+    if (anniversary.isToday) localStorage.setItem(CELEBRATED_KEY + toISO(anniversary.today), '1')
+  }
+
+  const changeTab = (next: Tab) => {
+    setTab(next)
+    window.scrollTo({ top: 0 })
+  }
 
   if (!user) return <LoginScreen />
 
   const partnerName = partnerNameFor(user.email)
-  const completed = activities.filter((a) => a.confirmedBy.length >= 2 && !!a.photoUrl).length
+
+  // La carta que le escribió su pareja para este mes (solo si ya llegó el día)
+  const partnerLetter = anniversary.isToday
+    ? Object.entries(months[anniversary.n]?.letters ?? {}).find(([uid]) => uid !== user.uid)?.[1] ?? null
+    : null
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header user={user} total={activities.length} completed={completed} />
-
-      <div className="px-4 py-4 flex flex-col gap-3">
-        {loading ? (
-          <div className="text-center text-gray-400 text-sm mt-10">Cargando...</div>
-        ) : loadError ? (
-          <div className="text-center text-red-400 text-sm mt-10">{loadError}</div>
-        ) : activities.length === 0 ? (
-          <div className="text-center text-gray-400 text-sm mt-10">
-            La lista está vacía. ¡Añadan su primera actividad! 💕
-          </div>
+    <div className="min-h-dvh pb-[calc(env(safe-area-inset-bottom)+96px)]">
+      <main className="mx-auto max-w-md">
+        {tab === 'list' ? (
+          <ListScreen
+            user={user}
+            partnerName={partnerName}
+            anniversary={anniversary}
+            onOpenMonths={() => (anniversary.isToday ? setCelebrating(true) : changeTab('months'))}
+          />
         ) : (
-          activities.map((activity) => (
-            <ActivityItem
-              key={activity.id}
-              activity={activity}
-              user={user}
-              partnerName={partnerName}
-              onToggle={() => toggleConfirm(activity.id, user.uid)}
-              onUploadPhoto={(file) => uploadPhoto(activity.id, file)}
-            />
-          ))
+          <MonthsScreen
+            user={user}
+            partnerName={partnerName}
+            anniversary={anniversary}
+            onOpenCelebration={() => setCelebrating(true)}
+          />
         )}
-      </div>
+      </main>
 
-      {!loading && completed === activities.length && activities.length > 0 && (
-        <CompletedBanner />
+      <BottomNav tab={tab} onChange={changeTab} />
+
+      {celebrating && (
+        <CelebrationOverlay
+          n={anniversary.n}
+          date={anniversary.date}
+          letter={partnerLetter}
+          onClose={closeCelebration}
+        />
       )}
-
-      {!loading && !loadError && <AddActivity />}
     </div>
   )
 }

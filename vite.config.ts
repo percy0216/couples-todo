@@ -9,15 +9,36 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // se registra en src/main.tsx
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
+      workbox: {
+        cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'google-fonts-css' },
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts',
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
+      },
       manifest: {
         name: 'Nuestra Lista',
-        short_name: 'NuestraLista',
-        description: 'Cosas pendientes por hacer juntos',
+        short_name: 'Nuestra Lista',
+        description: 'Cosas por vivir juntos y nuestro recorrido mes a mes',
         lang: 'es',
-        theme_color: '#e91e8c',
-        background_color: '#fff0f3',
+        theme_color: '#efe3cc',
+        background_color: '#efe3cc',
         display: 'standalone',
+        orientation: 'portrait',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
@@ -27,4 +48,7 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    chunkSizeWarningLimit: 900,
+  },
 })

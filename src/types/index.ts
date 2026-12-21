@@ -17,3 +17,17 @@ export interface User {
   email: string
   displayName: string
 }
+
+export interface Letter {
+  /** Nombre de quien la escribió */
+  from: string
+  text: string
+  updatedAt: number
+}
+
+/** Documento `months/{n}`: lo que guardamos de cada mes juntos. */
+export interface MonthDoc {
+  title?: string | null
+  /** Cartas por uid de quien la escribió */
+  letters?: Record<string, Letter>
+}
