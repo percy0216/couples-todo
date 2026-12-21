@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function Header({ user, total, completed }: Props) {
-  const percentage = Math.round((completed / total) * 100)
+  const percentage = total > 0 ? Math.floor((completed / total) * 100) : 0
 
   const handleLogout = async () => {
     await signOut(auth)

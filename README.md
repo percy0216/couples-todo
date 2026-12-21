@@ -1,55 +1,45 @@
-# React + TypeScript + Vite
+# Nuestra Lista 💕
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Una lista de cosas para hacer en pareja. Cada actividad se completa en tres pasos:
 
-Currently, two official plugins are available:
+1. Una persona la marca como hecha.
+2. La otra persona también la confirma.
+3. Suben una foto del recuerdo 📷
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Se puede instalar en el celular como app (PWA).
 
-## Expanding the ESLint configuration
+## Tecnologías
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- React + TypeScript + Vite
+- Tailwind CSS
+- Firebase (inicio de sesión y base de datos Firestore)
+- Cloudinary (fotos)
+- Zustand (estado)
 
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
-```
+## Cómo correrla en local
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+1. Instala las dependencias:
+   ```
+   npm install
+   ```
+2. Copia `.env.example` como `.env` y rellena los datos de Firebase.
+3. Inicia el servidor de desarrollo:
+   ```
+   npm run dev
+   ```
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Scripts
 
-export default tseslint.config({
-  plugins: {
-    // Add the react-x and react-dom plugins
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended typescript rules
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
-```
-# couples-todo
+| Comando                  | Qué hace                                             |
+| ------------------------ | ---------------------------------------------------- |
+| `npm run dev`            | Servidor de desarrollo                               |
+| `npm run build`          | Compila la app para producción (carpeta `dist/`)     |
+| `npm run preview`        | Sirve la versión compilada                           |
+| `npm run lint`           | Revisa el código con ESLint                          |
+| `npm run generate-icons` | Regenera los íconos de la app desde `public/icon.svg` |
+
+## Personalizar
+
+- **Quiénes usan la lista:** `src/config/people.ts` (correo → nombre).
+- **Actividades iniciales:** `src/data/activities.ts` (solo se cargan si la base de datos está vacía).
+- **Ícono de la app:** edita `public/icon.svg` y corre `npm run generate-icons`.
