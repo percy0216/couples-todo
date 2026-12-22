@@ -10,7 +10,6 @@ import BottomSheet from '../ui/BottomSheet'
 import CouponTicket from './CouponTicket'
 import CouponForm from './CouponForm'
 import OriginalCoupons from './OriginalCoupons'
-import PhonesForm from './PhonesForm'
 
 interface Props {
   user: User
@@ -30,7 +29,6 @@ export default function CouponsScreen({ user, partnerName }: Props) {
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Coupon | null>(null)
   const [redeeming, setRedeeming] = useState<Coupon | null>(null)
-  const [editingPhones, setEditingPhones] = useState(false)
   const [redeemed, setRedeemed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -174,23 +172,10 @@ export default function CouponsScreen({ user, partnerName }: Props) {
                   ↺ Reiniciar los vales de {partnerName}
                 </button>
               )}
-              <button onClick={() => setEditingPhones(true)} className="px-4 py-3 text-[17px] italic text-ink-soft">
-                {phones[giver.to] ? 'Cambiar los números de WhatsApp' : 'Añadir los números de WhatsApp'}
-              </button>
             </div>
           </>
         )}
       </section>
-
-      <BottomSheet open={editingPhones} onClose={() => setEditingPhones(false)} title="WhatsApp">
-        <PhonesForm
-          people={[
-            { email: user.email, name: user.displayName },
-            { email: giver.to, name: partnerName },
-          ]}
-          onClose={() => setEditingPhones(false)}
-        />
-      </BottomSheet>
 
       <BottomSheet open={creating} onClose={() => setCreating(false)} title="Un nuevo vale">
         <CouponForm

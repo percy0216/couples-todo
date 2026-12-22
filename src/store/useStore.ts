@@ -48,10 +48,9 @@ interface Store {
   coupons: Coupon[]
   couponsLoading: boolean
   couponsError: string | null
-  /** Números de WhatsApp por correo */
+  /** Números de WhatsApp por correo (guardados en Firestore, en `coupons/contactos`) */
   phones: Record<string, string>
   subscribeCoupons: () => () => void
-  savePhones: (phones: Record<string, string>) => Promise<void>
   resetCoupons: (coupons: Coupon[]) => Promise<void>
   addCoupons: (giver: Giver, drafts: CouponDraft[]) => Promise<void>
   updateCoupon: (id: string, draft: CouponDraft) => Promise<void>
@@ -221,10 +220,6 @@ export const useStore = create<Store>((set, get) => ({
         set({ couponsLoading: false, couponsError: 'No se pudieron cargar los vales.' })
       },
     )
-  },
-
-  savePhones: async (phones) => {
-    await setDoc(doc(db, 'coupons', CONTACTS_ID), { phones })
   },
 
   resetCoupons: async (coupons) => {
