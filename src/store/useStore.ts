@@ -5,11 +5,15 @@ import {
 } from 'firebase/firestore'
 import type { Activity, Coupon, CouponDraft, MonthDoc, Redemption, User } from '../types'
 import { initialActivities } from '../data/activities'
+import { originalCoupons } from '../data/coupons'
 import { compressImage } from '../lib/image'
 import { todayISO } from '../lib/dates'
 
 const CLOUD_NAME = 'dihkoaj9m'
 const UPLOAD_PRESET = 'list-storage'
+
+// Documento especial dentro de `coupons`, para no necesitar otra regla en Firestore
+const CONTACTS_ID = 'contactos'
 
 type Giver = Pick<Coupon, 'from' | 'fromName' | 'to'>
 
@@ -44,7 +48,11 @@ interface Store {
   coupons: Coupon[]
   couponsLoading: boolean
   couponsError: string | null
+  /** Números de WhatsApp por correo */
+  phones: Record<string, string>
   subscribeCoupons: () => () => void
+  savePhones: (phones: Record<string, string>) => Promise<void>
+  resetCoupons: (coupons: Coupon[]) => Promise<void>
   addCoupons: (giver: Giver, drafts: CouponDraft[]) => Promise<void>
   updateCoupon: (id: string, draft: CouponDraft) => Promise<void>
   deleteCoupon: (id: string) => Promise<void>
@@ -62,6 +70,7 @@ export const useStore = create<Store>((set, get) => ({
   coupons: [],
   couponsLoading: true,
   couponsError: null,
+  phones: {},
 
   setUser: (user) => set({ user }),
 
@@ -200,16 +209,35 @@ export const useStore = create<Store>((set, get) => ({
     return onSnapshot(
       collection(db, 'coupons'),
       (snapshot) => {
+        const contacts = snapshot.docs.find((d) => d.id === CONTACTS_ID)
         const coupons = snapshot.docs
+          .filter((d) => d.id !== CONTACTS_ID)
           .map((d) => ({ ...(d.data() as Coupon), id: d.id }))
           .sort((a, b) => a.number - b.number)
-        set({ coupons, couponsLoading: false, couponsError: null })
+        set({ coupons, phones: contacts?.data().phones ?? {}, couponsLoading: false, couponsError: null })
       },
       (error) => {
         console.error(error)
         set({ couponsLoading: false, couponsError: 'No se pudieron cargar los vales.' })
       },
     )
+  },
+
+  savePhones: async (phones) => {
+    await setDoc(doc(db, 'coupons', CONTACTS_ID), { phones })
+  },
+
+  resetCoupons: async (coupons) => {
+    const batch = writeBatch(db)
+    coupons.forEach((c) => {
+      // Los originales vuelven al menos con sus usos de fábrica
+      const original = originalCoupons.find((o) => o.title === c.title)
+      batch.update(doc(db, 'coupons', c.id), {
+        redemptions: [],
+        uses: Math.max(c.uses, original?.uses ?? 1),
+      })
+    })
+    await batch.commit()
   },
 
   addCoupons: async (giver, drafts) => {

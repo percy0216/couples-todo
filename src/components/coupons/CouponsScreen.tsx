@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { partnerEmailFor } from '../../config/people'
 import { originalCoupons } from '../../data/coupons'
+import { whatsappLink } from '../../lib/phone'
 import { formatDayMonth } from '../../lib/dates'
 import type { Coupon, User } from '../../types'
 import WaxSeal from '../ui/WaxSeal'
@@ -9,6 +10,7 @@ import BottomSheet from '../ui/BottomSheet'
 import CouponTicket from './CouponTicket'
 import CouponForm from './CouponForm'
 import OriginalCoupons from './OriginalCoupons'
+import PhonesForm from './PhonesForm'
 
 interface Props {
   user: User
@@ -21,13 +23,14 @@ const isSpent = (c: Coupon) => c.redemptions.length >= c.uses
 
 export default function CouponsScreen({ user, partnerName }: Props) {
   const {
-    coupons, couponsLoading, couponsError,
-    addCoupons, updateCoupon, deleteCoupon, redeemCoupon, fulfillRedemption,
+    coupons, phones, couponsLoading, couponsError,
+    addCoupons, updateCoupon, deleteCoupon, redeemCoupon, fulfillRedemption, resetCoupons,
   } = useStore()
   const [view, setView] = useState<View>('received')
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Coupon | null>(null)
   const [redeeming, setRedeeming] = useState<Coupon | null>(null)
+  const [editingPhones, setEditingPhones] = useState(false)
   const [redeemed, setRedeemed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -35,6 +38,7 @@ export default function CouponsScreen({ user, partnerName }: Props) {
   const giver = { from: user.email, fromName: user.displayName, to: partnerEmailFor(user.email) }
   const given = coupons.filter((c) => c.from === user.email)
   const originalsLeft = originalCoupons.filter((o) => !given.some((c) => c.title === o.title))
+  const anyRedeemed = given.some((c) => c.redemptions.length > 0)
   const received = coupons.filter((c) => c.to === user.email)
   const shown = [...(view === 'received' ? received : given)].sort((a, b) => Number(isSpent(a)) - Number(isSpent(b)))
   const toFulfill = given.flatMap((coupon) =>
@@ -63,7 +67,10 @@ export default function CouponsScreen({ user, partnerName }: Props) {
   }
 
   const whatsapp = redeeming
-    ? `https://wa.me/?text=${encodeURIComponent(`¡Hola amor! Acabo de canjear mi vale de *${redeeming.title}* ${redeeming.emoji} ¡No te puedes negar!`)}`
+    ? whatsappLink(
+        phones[giver.to],
+        `¡Hola amor! Acabo de canjear mi vale de *${redeeming.title}* ${redeeming.emoji} ¡No te puedes negar!`,
+      )
     : ''
 
   return (
@@ -153,9 +160,37 @@ export default function CouponsScreen({ user, partnerName }: Props) {
                 onGive={(drafts) => run(() => addCoupons(giver, drafts), 'No se pudieron regalar los vales. Inténtalo de nuevo.')}
               />
             )}
+            <div className="mt-2 flex flex-col items-center">
+              {view === 'given' && anyRedeemed && (
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm(`¿Reiniciar todos los vales que le regalaste a ${partnerName}? Ninguno quedará canjeado y se borrará su historial.`)) {
+                      run(() => resetCoupons(given), 'No se pudieron reiniciar. Inténtalo de nuevo.')
+                    }
+                  }}
+                  className="px-4 py-3 text-[17px] italic text-wine disabled:opacity-50"
+                >
+                  ↺ Reiniciar los vales de {partnerName}
+                </button>
+              )}
+              <button onClick={() => setEditingPhones(true)} className="px-4 py-3 text-[17px] italic text-ink-soft">
+                {phones[giver.to] ? 'Cambiar los números de WhatsApp' : 'Añadir los números de WhatsApp'}
+              </button>
+            </div>
           </>
         )}
       </section>
+
+      <BottomSheet open={editingPhones} onClose={() => setEditingPhones(false)} title="WhatsApp">
+        <PhonesForm
+          people={[
+            { email: user.email, name: user.displayName },
+            { email: giver.to, name: partnerName },
+          ]}
+          onClose={() => setEditingPhones(false)}
+        />
+      </BottomSheet>
 
       <BottomSheet open={creating} onClose={() => setCreating(false)} title="Un nuevo vale">
         <CouponForm
@@ -198,7 +233,7 @@ export default function CouponsScreen({ user, partnerName }: Props) {
             {redeemed ? (
               <>
                 <a href={whatsapp} target="_blank" rel="noreferrer" className="btn-wine block w-full rounded-xl py-3 mt-6 text-[17px] font-semibold">
-                  Avisarle por WhatsApp
+                  Avisarle a {partnerName} por WhatsApp
                 </a>
                 <button onClick={closeRedeem} className="w-full mt-2 py-3 text-[17px] text-ink-soft">Listo</button>
               </>
