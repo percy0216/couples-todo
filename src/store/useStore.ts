@@ -1,13 +1,28 @@
 import { create } from 'zustand'
 import { db } from '../lib/firebase'
-import { collection, deleteField, doc, setDoc, onSnapshot, updateDoc } from 'firebase/firestore'
-import type { Activity, MonthDoc, User } from '../types'
+import {
+  collection, deleteDoc, deleteField, doc, onSnapshot, runTransaction, setDoc, updateDoc, writeBatch,
+} from 'firebase/firestore'
+import type { Activity, Coupon, CouponDraft, MonthDoc, Redemption, User } from '../types'
 import { initialActivities } from '../data/activities'
+import { originalCoupons } from '../data/coupons'
 import { compressImage } from '../lib/image'
 import { todayISO } from '../lib/dates'
 
 const CLOUD_NAME = 'dihkoaj9m'
 const UPLOAD_PRESET = 'list-storage'
+
+type Giver = Pick<Coupon, 'from' | 'fromName' | 'to'>
+
+/** Cambia los canjes de un vale en una transacción, para no pisar lo que haga la otra persona. */
+async function changeRedemptions(id: string, change: (coupon: Coupon) => Redemption[]) {
+  const ref = doc(db, 'coupons', id)
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    if (!snap.exists()) throw new Error('El vale ya no existe')
+    tx.update(ref, { redemptions: change(snap.data() as Coupon) })
+  })
+}
 
 interface Store {
   user: User | null
@@ -27,6 +42,16 @@ interface Store {
   subscribeMonths: () => () => void
   setMonthTitle: (n: number, title: string | null) => Promise<void>
   setMonthLetter: (n: number, uid: string, from: string, text: string) => Promise<void>
+  coupons: Coupon[]
+  couponsLoading: boolean
+  couponsError: string | null
+  subscribeCoupons: () => () => void
+  addCoupon: (giver: Giver, draft: CouponDraft) => Promise<void>
+  addOriginalCoupons: (giver: Giver) => Promise<void>
+  updateCoupon: (id: string, draft: CouponDraft) => Promise<void>
+  deleteCoupon: (id: string) => Promise<void>
+  redeemCoupon: (id: string) => Promise<void>
+  fulfillRedemption: (id: string, at: number) => Promise<void>
 }
 
 export const useStore = create<Store>((set, get) => ({
@@ -36,6 +61,9 @@ export const useStore = create<Store>((set, get) => ({
   loadError: null,
   months: {},
   monthsError: null,
+  coupons: [],
+  couponsLoading: true,
+  couponsError: null,
 
   setUser: (user) => set({ user }),
 
@@ -167,6 +195,59 @@ export const useStore = create<Store>((set, get) => ({
       ref,
       { letters: { [uid]: { from, text: text.trim(), updatedAt: Date.now() } } },
       { merge: true },
+    )
+  },
+
+  subscribeCoupons: () => {
+    return onSnapshot(
+      collection(db, 'coupons'),
+      (snapshot) => {
+        const coupons = snapshot.docs
+          .map((d) => ({ ...(d.data() as Coupon), id: d.id }))
+          .sort((a, b) => a.number - b.number)
+        set({ coupons, couponsLoading: false, couponsError: null })
+      },
+      (error) => {
+        console.error(error)
+        set({ couponsLoading: false, couponsError: 'No se pudieron cargar los vales.' })
+      },
+    )
+  },
+
+  addCoupon: async (giver, draft) => {
+    const ref = doc(collection(db, 'coupons'))
+    const number = Math.max(0, ...get().coupons.map((c) => c.number)) + 1
+    await setDoc(ref, { ...draft, ...giver, id: ref.id, number, redemptions: [], createdAt: Date.now() })
+  },
+
+  addOriginalCoupons: async (giver) => {
+    const first = Math.max(0, ...get().coupons.map((c) => c.number)) + 1
+    const batch = writeBatch(db)
+    originalCoupons.forEach((draft, i) => {
+      const ref = doc(collection(db, 'coupons'))
+      batch.set(ref, { ...draft, ...giver, id: ref.id, number: first + i, redemptions: [], createdAt: Date.now() })
+    })
+    await batch.commit()
+  },
+
+  updateCoupon: async (id, { title, emoji, description, uses }) => {
+    await updateDoc(doc(db, 'coupons', id), { title, emoji, description, uses })
+  },
+
+  deleteCoupon: async (id) => {
+    await deleteDoc(doc(db, 'coupons', id))
+  },
+
+  redeemCoupon: async (id) => {
+    await changeRedemptions(id, (c) => {
+      if (c.redemptions.length >= c.uses) throw new Error('El vale ya no tiene usos')
+      return [...c.redemptions, { at: Date.now(), doneAt: null }]
+    })
+  },
+
+  fulfillRedemption: async (id, at) => {
+    await changeRedemptions(id, (c) =>
+      c.redemptions.map((r) => (r.at === at && !r.doneAt ? { ...r, doneAt: Date.now() } : r)),
     )
   },
 }))

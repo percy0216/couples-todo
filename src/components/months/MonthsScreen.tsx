@@ -75,10 +75,10 @@ export default function MonthsScreen({ user, partnerName, anniversary, onOpenCel
             <div className="flex justify-center">
               <WaxSeal size={72} tone="gold" label={roman(nextN)} />
             </div>
-            <p className="font-script text-[46px] leading-tight text-gold-light mt-2">
+            <p className="font-script text-[46px] leading-tight text-on-btn mt-2">
               ¡Hoy cumplimos {nextN} {nextN === 1 ? 'mes' : 'meses'}!
             </p>
-            <p className="text-[17px] italic text-paper/80">{formatLong(nextDate)}</p>
+            <p className="text-[17px] italic text-on-btn/80">{formatLong(nextDate)}</p>
             <button
               onClick={onOpenCelebration}
               className="mt-5 w-full rounded-xl bg-paper text-wine py-3.5 text-[18px] font-semibold active:scale-[.98] transition"

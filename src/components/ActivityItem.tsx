@@ -211,7 +211,7 @@ export default function ActivityItem({ activity, user, partnerName, onToggle, on
           <span
             className={`w-[30px] h-[30px] rounded-full flex items-center justify-center transition
               ${userConfirmed
-                ? 'bg-[radial-gradient(circle_at_35%_30%,#b23d5c,#7b1e3a_60%,#4a0f20)] shadow-[0_2px_6px_-1px_rgba(90,18,40,.6)]'
+                ? '[background:var(--check)] shadow-[0_2px_6px_-1px_var(--btn-shadow)]'
                 : 'border-[1.5px] border-gold/70 bg-paper'}`}
           >
             {userConfirmed && (

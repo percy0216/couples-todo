@@ -7,12 +7,13 @@ const EMOJIS = [
 interface Props {
   value: string
   onChange: (emoji: string) => void
+  emojis?: string[]
 }
 
-export default function EmojiPicker({ value, onChange }: Props) {
+export default function EmojiPicker({ value, onChange, emojis = EMOJIS }: Props) {
   return (
     <div className="grid grid-cols-8 gap-1">
-      {EMOJIS.map((emoji) => (
+      {emojis.map((emoji) => (
         <button
           key={emoji}
           type="button"

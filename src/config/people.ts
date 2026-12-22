@@ -17,3 +17,19 @@ export function partnerNameFor(email: string): string {
   const other = Object.entries(emailToName).find(([e]) => e !== email)
   return other?.[1] ?? 'tu pareja'
 }
+
+/** El correo de la otra persona. */
+export function partnerEmailFor(email: string): string {
+  return Object.keys(emailToName).find((e) => e !== email) ?? ''
+}
+
+/** Estilo de la app para cada persona: sellos de lacre o girasoles. */
+export type Theme = 'lacre' | 'girasoles'
+
+const emailToTheme: Record<string, Theme> = {
+  'lizethlorodri02@gmail.com': 'girasoles',
+}
+
+export function themeForEmail(email: string): Theme {
+  return emailToTheme[email] ?? 'lacre'
+}

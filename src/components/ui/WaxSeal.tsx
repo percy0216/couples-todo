@@ -1,4 +1,6 @@
 import { useId } from 'react'
+import { useTheme } from '../../lib/theme'
+import Sunflower from './Sunflower'
 
 // Borde irregular de lacre derretido (viewBox 100×100)
 const SEAL_PATH = (() => {
@@ -27,11 +29,14 @@ interface Props {
   className?: string
 }
 
-/** Sello de lacre dibujado en SVG. */
+/** Sello de lacre dibujado en SVG (en el tema de Liz es un girasol). */
 export default function WaxSeal({ size = 48, label, tone = 'wine', className = '' }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const theme = useTheme()
   const c = TONES[tone]
   const fontSize = !label ? 0 : label.length <= 2 ? 30 : label.length <= 4 ? 24 : 18
+
+  if (theme === 'girasoles') return <Sunflower size={size * 1.12} label={label} className={className} />
 
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" className={className} aria-hidden="true">

@@ -41,5 +41,15 @@ Se puede instalar en el celular como app (PWA).
 ## Personalizar
 
 - **Quiénes usan la lista:** `src/config/people.ts` (correo → nombre).
+- **Estilo de cada persona** (lacre o girasoles) y **fecha de inicio:** también en `src/config/people.ts`.
 - **Actividades iniciales:** `src/data/activities.ts` (solo se cargan si la base de datos está vacía).
 - **Ícono de la app:** edita `public/icon.svg` y corre `npm run generate-icons`.
+
+## Firestore
+
+La app usa tres colecciones: `activities`, `months` (cartas) y `coupons` (vales). Las tres deben estar permitidas en las reglas de Firestore.
+
+## Vistas previas
+
+- `?celebrar`: el sobre del cumplemes.
+- `?girasoles`: el tema de girasoles desde cualquier cuenta.

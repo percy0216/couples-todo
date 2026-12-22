@@ -15,6 +15,7 @@
   --color-wine-light: #a8435f;
   --color-gold: #a8844f;
   --color-gold-light: #dcc497;
+  --color-on-btn: #fbf1e4;
 
   --animate-fade-up: fade-up 0.5s ease-out both;
   --animate-fade-in: fade-in 0.25s ease-out both;
@@ -39,7 +40,34 @@
   }
 }
 
+/* ───────────── Tema de Liz: girasoles ───────────── */
+:root[data-theme="girasoles"] {
+  --color-paper: #fffbee;
+  --color-parchment: #fbeec2;
+  --color-parchment-dark: #efd88c;
+  --color-ink: #3a2811;
+  --color-ink-soft: #725c33;
+  --color-wine: #8f5200;
+  --color-wine-dark: #6b3c00;
+  --color-wine-light: #f0a90f;
+  --color-gold: #64762a;
+  --color-gold-light: #ffd95e;
+  --color-on-btn: #3a2408;
+
+  --btn-from: #ffd447;
+  --btn-to: #f3ab0c;
+  --btn-shadow: rgba(170, 105, 0, 0.55);
+  --check: radial-gradient(circle at 35% 30%, #a8692a, #6b3c12 60%, #3d1f08);
+  --glow: rgba(214, 160, 20, 0.2);
+}
+
 :root {
+  --btn-from: #8f2747;
+  --btn-to: #69172f;
+  --btn-shadow: rgba(90, 18, 40, 0.65);
+  --check: radial-gradient(circle at 35% 30%, #b23d5c, #7b1e3a 60%, #4a0f20);
+  --glow: rgba(140, 90, 50, 0.16);
+
   /* Grano de papel (ruido SVG) */
   --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .28 0 0 0 0 .15 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
@@ -56,7 +84,7 @@ body {
   background-color: var(--color-parchment);
   background-image:
     radial-gradient(120% 60% at 50% 0%, rgba(255, 251, 242, 0.85), transparent 70%),
-    radial-gradient(120% 50% at 50% 110%, rgba(140, 90, 50, 0.16), transparent 70%),
+    radial-gradient(120% 50% at 50% 110%, var(--glow), transparent 70%),
     var(--noise);
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
@@ -94,11 +122,11 @@ button:not(:disabled) {
 
   /* Botón principal color vino */
   .btn-wine {
-    background: linear-gradient(180deg, #8f2747, #69172f);
-    color: #fbf1e4;
+    background: linear-gradient(180deg, var(--btn-from), var(--btn-to));
+    color: var(--color-on-btn);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.2),
-      0 8px 18px -8px rgba(90, 18, 40, 0.65);
+      0 8px 18px -8px var(--btn-shadow);
   }
   .btn-wine:disabled {
     opacity: 0.5;
@@ -154,7 +182,69 @@ button:not(:disabled) {
   pointer-events: none;
 }
 
+/* Girasoles que brotan y se mecen */
+@keyframes bloom {
+  from { opacity: 0; transform: translateY(100%) scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sway {
+  from { transform: rotate(-2.5deg); }
+  to { transform: rotate(2.5deg); }
+}
+.bloom {
+  transform-origin: 50% 100%;
+  animation: bloom 1.1s cubic-bezier(0.2, 0.9, 0.3, 1.1) var(--d, 0s) both;
+}
+.sway {
+  transform-origin: 50% 100%;
+  animation: sway 3.4s ease-in-out calc(var(--d, 0s) * -4) infinite alternate;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .petal { display: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ───────────── Vales ───────────── */
+.coupon-scene {
+  perspective: 1200px;
+  filter: drop-shadow(0 8px 10px rgba(80, 45, 20, 0.22));
+}
+.coupon-flip {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.coupon-flip[data-flipped="true"] {
+  transform: rotateY(180deg);
+}
+.coupon-face {
+  grid-area: 1 / 1;
+  min-width: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background-color: var(--color-paper);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 45%), var(--noise);
+  /* Bordes troquelados a izquierda y derecha */
+  -webkit-mask: radial-gradient(circle at 0 9px, transparent 4.5px, #000 5px) 0 0 / 51% 18px repeat-y,
+    radial-gradient(circle at 100% 9px, transparent 4.5px, #000 5px) 100% 0 / 51% 18px repeat-y;
+  mask: radial-gradient(circle at 0 9px, transparent 4.5px, #000 5px) 0 0 / 51% 18px repeat-y,
+    radial-gradient(circle at 100% 9px, transparent 4.5px, #000 5px) 100% 0 / 51% 18px repeat-y;
+}
+.coupon-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes stamp-in {
+  from { opacity: 0; transform: rotate(-12deg) scale(2.2); }
+  60% { opacity: 1; transform: rotate(-12deg) scale(0.94); }
+  to { opacity: 0.85; transform: rotate(-12deg) scale(1); }
+}
+.ink-stamp {
+  color: #b3262e;
+  border: 3px double currentColor;
+  border-radius: 6px;
+  transform: rotate(-12deg);
+  opacity: 0.85;
+  animation: stamp-in 0.45s ease-out both;
 }

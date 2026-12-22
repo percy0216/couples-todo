@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { celebrationHeadline, formatLong, roman } from '../../lib/dates'
 import type { Letter } from '../../types'
+import { useTheme } from '../../lib/theme'
 import WaxSeal from '../ui/WaxSeal'
+import SunflowerField from '../ui/SunflowerField'
+import Petals from './Petals'
 import Ornament from '../ui/Ornament'
 import { defaultMessage } from './messages'
 
@@ -16,47 +19,10 @@ interface Props {
 
 type Phase = 'sealed' | 'opening' | 'open'
 
-function Petals() {
-  const [petals] = useState(() =>
-    Array.from({ length: 22 }, (_, i) => ({
-      id: i,
-      left: Math.random() * 100,
-      size: 10 + Math.random() * 14,
-      duration: 7 + Math.random() * 7,
-      delay: -Math.random() * 14,
-      drift: (Math.random() - 0.5) * 120,
-      spin: (Math.random() > 0.5 ? 1 : -1) * (180 + Math.random() * 360),
-      color: ['#d9a0ae', '#c25d78', '#e8cfa0', '#f2c6cf'][i % 4],
-      opacity: 0.5 + Math.random() * 0.45,
-    })),
-  )
-  return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-      {petals.map((p) => (
-        <span
-          key={p.id}
-          className="petal"
-          style={{
-            left: `${p.left}%`,
-            fontSize: p.size,
-            color: p.color,
-            opacity: p.opacity,
-            animationDuration: `${p.duration}s`,
-            animationDelay: `${p.delay}s`,
-            ['--drift' as string]: `${p.drift}px`,
-            ['--spin' as string]: `${p.spin}deg`,
-          }}
-        >
-          ❤
-        </span>
-      ))}
-    </div>
-  )
-}
-
 /** La sorpresa del cumplemes: un sobre sellado que se abre y muestra la carta. */
 export default function CelebrationOverlay({ n, date, letter, onClose }: Props) {
   const [phase, setPhase] = useState<Phase>('sealed')
+  const sunflowers = useTheme() === 'girasoles'
 
   useEffect(() => {
     if (phase !== 'opening') return
@@ -75,12 +41,17 @@ export default function CelebrationOverlay({ n, date, letter, onClose }: Props) 
   return createPortal(
     <div
       className="fixed inset-0 z-[70] flex flex-col items-center justify-center px-5 animate-fade-in overflow-hidden"
-      style={{ background: 'radial-gradient(120% 90% at 50% 30%, #6e1a35 0%, #3d0c1c 55%, #22070f 100%)' }}
+      style={{
+        background: sunflowers
+          ? 'linear-gradient(180deg, #12203f 0%, #27406b 55%, #b9762f 100%)'
+          : 'radial-gradient(120% 90% at 50% 30%, #6e1a35 0%, #3d0c1c 55%, #22070f 100%)',
+      }}
       role="dialog"
       aria-modal="true"
       aria-label={celebrationHeadline(n)}
     >
       <Petals />
+      {sunflowers && <SunflowerField />}
 
       <button
         onClick={onClose}
@@ -91,7 +62,7 @@ export default function CelebrationOverlay({ n, date, letter, onClose }: Props) 
       </button>
 
       {phase !== 'open' ? (
-        <div className="relative text-center">
+        <div className={`relative text-center ${sunflowers ? '-translate-y-20' : ''}`}>
           <p className="font-script text-[48px] leading-none text-gold-light">Hoy es un día especial</p>
           <p className="text-[19px] italic text-parchment/80 mt-3">
             Cumplimos {n} {n === 1 ? 'mes' : 'meses'} juntos

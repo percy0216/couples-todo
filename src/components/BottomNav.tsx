@@ -1,8 +1,10 @@
-export type Tab = 'list' | 'months'
+export type Tab = 'list' | 'months' | 'coupons'
 
 interface Props {
   tab: Tab
   onChange: (tab: Tab) => void
+  /** Vales que la pareja canjeó y faltan cumplir */
+  pendingCoupons: number
 }
 
 function ScrollIcon() {
@@ -24,15 +26,25 @@ function HeartIcon() {
   )
 }
 
+function TicketIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4Z" />
+      <path d="M9 6v2M9 11v2M9 16v2" />
+    </svg>
+  )
+}
+
 /** Barra de navegación inferior, pensada para el pulgar. */
-export default function BottomNav({ tab, onChange }: Props) {
-  const items: { id: Tab; label: string; icon: React.ReactNode }[] = [
+export default function BottomNav({ tab, onChange, pendingCoupons }: Props) {
+  const items: { id: Tab; label: string; icon: React.ReactNode; badge?: number }[] = [
     { id: 'list', label: 'Nuestra lista', icon: <ScrollIcon /> },
     { id: 'months', label: 'Nuestros meses', icon: <HeartIcon /> },
+    { id: 'coupons', label: 'Vales', icon: <TicketIcon />, badge: pendingCoupons },
   ]
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-gold/30 bg-paper/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto max-w-md grid grid-cols-2">
+      <div className="mx-auto max-w-md grid grid-cols-3">
         {items.map((item) => {
           const active = tab === item.id
           return (
@@ -44,6 +56,14 @@ export default function BottomNav({ tab, onChange }: Props) {
             >
               {active && <span className="absolute top-0 h-[2px] w-12 rounded-full bg-wine" />}
               {item.icon}
+              {!!item.badge && (
+                <span
+                  aria-label={`${item.badge} por cumplir`}
+                  className="absolute top-1.5 left-1/2 ml-2 min-w-[18px] h-[18px] px-1 rounded-full bg-wine text-paper text-[12px] font-bold leading-[18px] text-center"
+                >
+                  {item.badge}
+                </span>
+              )}
               <span className={`text-[14px] ${active ? 'font-semibold' : ''}`}>{item.label}</span>
             </button>
           )

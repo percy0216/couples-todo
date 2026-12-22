@@ -75,14 +75,14 @@ export default function Header({ user, total, completed, anniversary, onOpenMont
       >
         <span className="text-[26px] leading-none">💌</span>
         <span className="flex-1 min-w-0">
-          <span className={`block text-[18px] font-semibold leading-tight ${isToday ? 'text-paper' : 'text-ink'}`}>
+          <span className={`block text-[18px] font-semibold leading-tight ${isToday ? 'text-on-btn' : 'text-ink'}`}>
             {countdownTitle}
           </span>
-          <span className={`block text-[15px] italic leading-tight mt-0.5 ${isToday ? 'text-paper/80' : 'text-ink-soft'}`}>
+          <span className={`block text-[15px] italic leading-tight mt-0.5 ${isToday ? 'text-on-btn/80' : 'text-ink-soft'}`}>
             {countdownSub}
           </span>
         </span>
-        <span className={`text-[26px] leading-none ${isToday ? 'text-paper/80' : 'text-gold'}`}>›</span>
+        <span className={`text-[26px] leading-none ${isToday ? 'text-on-btn/80' : 'text-gold'}`}>›</span>
       </button>
     </header>
   )
