@@ -23,7 +23,7 @@ export default function CouponForm({ coupon, partnerName, onSubmit, onDelete, on
   const [title, setTitle] = useState(coupon?.title ?? '')
   const [description, setDescription] = useState(coupon?.description ?? '')
   const [emoji, setEmoji] = useState(coupon?.emoji ?? '💝')
-  const [uses, setUses] = useState(coupon?.uses ?? 1)
+  const [uses, setUses] = useState(coupon?.uses ?? 3)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 

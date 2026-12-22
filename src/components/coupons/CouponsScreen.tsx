@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { partnerEmailFor } from '../../config/people'
+import { originalCoupons } from '../../data/coupons'
 import { formatDayMonth } from '../../lib/dates'
 import type { Coupon, User } from '../../types'
 import WaxSeal from '../ui/WaxSeal'
-import Ornament from '../ui/Ornament'
 import BottomSheet from '../ui/BottomSheet'
 import CouponTicket from './CouponTicket'
 import CouponForm from './CouponForm'
+import OriginalCoupons from './OriginalCoupons'
 
 interface Props {
   user: User
@@ -21,7 +22,7 @@ const isSpent = (c: Coupon) => c.redemptions.length >= c.uses
 export default function CouponsScreen({ user, partnerName }: Props) {
   const {
     coupons, couponsLoading, couponsError,
-    addCoupon, addOriginalCoupons, updateCoupon, deleteCoupon, redeemCoupon, fulfillRedemption,
+    addCoupons, updateCoupon, deleteCoupon, redeemCoupon, fulfillRedemption,
   } = useStore()
   const [view, setView] = useState<View>('received')
   const [creating, setCreating] = useState(false)
@@ -33,6 +34,7 @@ export default function CouponsScreen({ user, partnerName }: Props) {
 
   const giver = { from: user.email, fromName: user.displayName, to: partnerEmailFor(user.email) }
   const given = coupons.filter((c) => c.from === user.email)
+  const originalsLeft = originalCoupons.filter((o) => !given.some((c) => c.title === o.title))
   const received = coupons.filter((c) => c.to === user.email)
   const shown = [...(view === 'received' ? received : given)].sort((a, b) => Number(isSpent(a)) - Number(isSpent(b)))
   const toFulfill = given.flatMap((coupon) =>
@@ -143,18 +145,13 @@ export default function CouponsScreen({ user, partnerName }: Props) {
                 Todavía no tienes vales. Cuando {partnerName} te regale uno, aparecerá aquí.
               </p>
             )}
-            {shown.length === 0 && view === 'given' && (
-              <div className="text-center px-4 py-4">
-                <Ornament />
-                <p className="text-[18px] italic text-ink-soft mt-5">O empieza con los seis vales de San Valentín.</p>
-                <button
-                  disabled={busy}
-                  onClick={() => run(() => addOriginalCoupons(giver), 'No se pudieron crear los vales. Inténtalo de nuevo.')}
-                  className="mt-4 w-full rounded-xl border border-gold/60 py-3 text-[17px] font-semibold text-wine"
-                >
-                  {busy ? 'Creando…' : `Regalarle los seis a ${partnerName}`}
-                </button>
-              </div>
+            {view === 'given' && (
+              <OriginalCoupons
+                drafts={originalsLeft}
+                partnerName={partnerName}
+                busy={busy}
+                onGive={(drafts) => run(() => addCoupons(giver, drafts), 'No se pudieron regalar los vales. Inténtalo de nuevo.')}
+              />
             )}
           </>
         )}
@@ -165,7 +162,7 @@ export default function CouponsScreen({ user, partnerName }: Props) {
           partnerName={partnerName}
           onCancel={() => setCreating(false)}
           onSubmit={async (draft) => {
-            await addCoupon(giver, draft)
+            await addCoupons(giver, [draft])
             setCreating(false)
           }}
         />

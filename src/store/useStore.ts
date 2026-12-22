@@ -5,7 +5,6 @@ import {
 } from 'firebase/firestore'
 import type { Activity, Coupon, CouponDraft, MonthDoc, Redemption, User } from '../types'
 import { initialActivities } from '../data/activities'
-import { originalCoupons } from '../data/coupons'
 import { compressImage } from '../lib/image'
 import { todayISO } from '../lib/dates'
 
@@ -46,8 +45,7 @@ interface Store {
   couponsLoading: boolean
   couponsError: string | null
   subscribeCoupons: () => () => void
-  addCoupon: (giver: Giver, draft: CouponDraft) => Promise<void>
-  addOriginalCoupons: (giver: Giver) => Promise<void>
+  addCoupons: (giver: Giver, drafts: CouponDraft[]) => Promise<void>
   updateCoupon: (id: string, draft: CouponDraft) => Promise<void>
   deleteCoupon: (id: string) => Promise<void>
   redeemCoupon: (id: string) => Promise<void>
@@ -214,16 +212,10 @@ export const useStore = create<Store>((set, get) => ({
     )
   },
 
-  addCoupon: async (giver, draft) => {
-    const ref = doc(collection(db, 'coupons'))
-    const number = Math.max(0, ...get().coupons.map((c) => c.number)) + 1
-    await setDoc(ref, { ...draft, ...giver, id: ref.id, number, redemptions: [], createdAt: Date.now() })
-  },
-
-  addOriginalCoupons: async (giver) => {
+  addCoupons: async (giver, drafts) => {
     const first = Math.max(0, ...get().coupons.map((c) => c.number)) + 1
     const batch = writeBatch(db)
-    originalCoupons.forEach((draft, i) => {
+    drafts.forEach((draft, i) => {
       const ref = doc(collection(db, 'coupons'))
       batch.set(ref, { ...draft, ...giver, id: ref.id, number: first + i, redemptions: [], createdAt: Date.now() })
     })
